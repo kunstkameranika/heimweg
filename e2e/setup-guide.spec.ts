@@ -9,6 +9,9 @@ import { resetData, sql } from "./support";
 test.beforeEach(async () => {
   await resetData();
 });
+// Each step's footer button can land under the pointer that clicked the last
+// one: without motion, axe reads its settled colours, not a hover fade.
+test.use({ reducedMotion: "reduce" });
 
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
