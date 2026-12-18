@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { docxWith } from "../src/test/resume-files";
 
-import { resetData } from "./support";
+import { hydrated, resetData } from "./support";
 
 // Importing a profile from a resume file (E4-10), with the fake AI server:
 // reading, the preview, merging and replacing.
@@ -35,7 +35,7 @@ async function readResume(page: Page) {
 
 test("says which files it takes", async ({ page }) => {
   await page.goto("/profile/import");
-  const file = page.getByLabel("Your resume, as PDF, Word (.docx) or Markdown (.md)");
+  const file = await hydrated(page.getByLabel("Your resume, as PDF, Word (.docx) or Markdown (.md)"));
   await file.setInputFiles({ name: "resume.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]) });
   await page.getByRole("button", { name: "Read my resume →" }).click();
   await expect(page.getByText("Choose a PDF, a Word (.docx) or a Markdown (.md) file.")).toBeVisible();
@@ -85,7 +85,7 @@ test("replaces the profile after asking", async ({ page }) => {
 test("reads a PDF too: Dossier's own base resume", async ({ page }) => {
   const pdf = await (await page.request.get("/api/pdf?doc=base")).body();
   await page.goto("/profile/import");
-  await page.getByLabel("Your resume, as PDF, Word (.docx) or Markdown (.md)").setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: pdf });
+  await (await hydrated(page.getByLabel("Your resume, as PDF, Word (.docx) or Markdown (.md)"))).setInputFiles({ name: "resume.pdf", mimeType: "application/pdf", buffer: pdf });
   await page.getByRole("button", { name: "Read my resume →" }).click();
   await expect(page.getByRole("heading", { name: "Here's what your resume says" })).toBeVisible();
 });
@@ -102,7 +102,7 @@ test("reads Markdown too", async ({ page }) => {
     "**Skills:** Figma · **Languages:** Dutch (native)",
   ].join("\n");
   await page.goto("/profile/import");
-  await page.getByLabel("Your resume, as PDF, Word (.docx) or Markdown (.md)").setInputFiles({ name: "resume.md", mimeType: "text/markdown", buffer: Buffer.from(markdown) });
+  await (await hydrated(page.getByLabel("Your resume, as PDF, Word (.docx) or Markdown (.md)"))).setInputFiles({ name: "resume.md", mimeType: "text/markdown", buffer: Buffer.from(markdown) });
   await page.getByRole("button", { name: "Read my resume →" }).click();
   await expect(page.getByRole("heading", { name: "Here's what your resume says" })).toBeVisible();
   const preview = page.locator("section", { has: page.getByRole("heading", { name: "Experience" }) });
