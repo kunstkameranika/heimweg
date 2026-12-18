@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 
 import { activityTimeline } from "@/lib/activity";
+import { listContacts } from "@/lib/outreach/store";
 import { isAiConfigured } from "@/lib/ai/config";
 import { editsSchema, matchSchema, matchScore } from "@/lib/application-data";
 import { loadApplication, loadDocuments, readJson } from "@/lib/application-documents";
@@ -113,6 +114,7 @@ export default async function ApplicationPage({ params, searchParams }: PageProp
       match={match}
       requirements={extracted?.requirements ?? []}
       facts={application.facts}
+      contacts={await listContacts(application.id)}
       activity={activityTimeline({ notes: application.notes, events: application.events, createdAt: application.createdAt })}
       meta={metaLine(application)}
       resume={resume}

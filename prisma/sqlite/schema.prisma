@@ -531,6 +531,8 @@ model Application {
   documents           Document[]
   messages            ChatMessage[]
   notes               Note[]
+  /// People the user reaches out to about it (outreach).
+  contacts            Contact[]
   /// What the user tells the AI for this application; "Anything I should know?" (NEW-6) becomes the first.
   facts               Fact[]
   /// Its background jobs, deleted with it (their inputs and results hold the posting and the documents).
@@ -1093,4 +1095,64 @@ model WatchedCompany {
   updatedAt DateTime     @updatedAt
 
   @@unique([board, slug])
+}
+
+// ─── Outreach ────────────────────────────────────────────────────────────────
+
+/** Where an outreach note is sent. */
+enum OutreachChannel {
+  /// A LinkedIn connection request's note: at most 300 characters.
+  LINKEDIN_NOTE
+  /// A LinkedIn message to someone the user is connected with.
+  LINKEDIN_MESSAGE
+  EMAIL
+}
+
+enum OutreachStatus {
+  DRAFT
+  SENT
+  REPLIED
+}
+
+/** A person the user reaches out to, usually about an application. The user sends everything; Dossier only drafts and keeps track. */
+model Contact {
+  id            String            @id @default(cuid())
+  name          String
+  /** Their role, e.g. "Chief of Staff". */
+  title         String            @default("")
+  company       String            @default("")
+  linkedinUrl   String            @default("")
+  email         String            @default("")
+  /** How the user knows them, in the user's words; empty for a cold contact. */
+  relation      String            @default("")
+  applicationId String?
+  application   Application?      @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  messages      OutreachMessage[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([applicationId])
+}
+
+/** A note to a contact: drafted by the AI or typed, then sent by the user, outside Dossier. */
+model OutreachMessage {
+  id          String          @id @default(cuid())
+  contactId   String
+  contact     Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  channel     OutreachChannel
+  /** For an email; empty otherwise. */
+  subject     String          @default("")
+  body        String
+  status      OutreachStatus  @default(DRAFT)
+  sentAt      DateTime?
+  repliedAt   DateTime?
+  /** When to follow up if there's no answer; null once replied or dropped. */
+  followUpAt  DateTime?
+  /** The prompt version that drafted it; null when typed. */
+  writtenWith String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([contactId])
+  @@index([followUpAt])
 }

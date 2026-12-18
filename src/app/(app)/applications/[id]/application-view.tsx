@@ -26,6 +26,7 @@ import { documentLabels } from "@/lib/document-labels";
 import { copyText } from "@/lib/copy-text";
 import { defaultFrame, isFrameUnit, isParagraph, letterText, withFrame, WRITTEN_FRAME_UNITS } from "@/lib/letter-frame";
 import type { ActivityEntry } from "@/lib/activity";
+import type { ContactView } from "@/lib/outreach/types";
 import type { DocumentData } from "@/lib/application-documents";
 import { retry } from "@/lib/jobs/actions";
 import type { RefineResult } from "@/lib/jobs/refine";
@@ -71,6 +72,7 @@ import type { GmailSender } from "./send-with-gmail";
 
 import { JobWatcher } from "./job-watcher";
 import { NotesTab } from "./notes-tab";
+import { PeopleTab } from "./people-tab";
 import { PostingTab, type PostingData } from "./posting-tab";
 import { RefinePanel, type ChatEntry } from "./refine-panel";
 import { StatusControl } from "./status-control";
@@ -139,6 +141,8 @@ export type ApplicationViewProps = {
   facts: FactItem[];
   /** Notes and status changes, newest first (E8-9). */
   activity: ActivityEntry[];
+  /** People the user is reaching out to about it (outreach). */
+  contacts: ContactView[];
   meta: string[];
   resume: DocumentData | null;
   letter: DocumentData | null;
@@ -203,6 +207,7 @@ export function ApplicationView({
   requirements,
   facts: factsAtLoad,
   activity,
+  contacts,
   resume,
   letter,
   themes,
@@ -715,6 +720,7 @@ export function ApplicationView({
           <TabsTrigger value="resume">Resume</TabsTrigger>
           <TabsTrigger value="letter">Cover letter</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger>
+          <TabsTrigger value="people">{contacts.length > 0 ? `People · ${contacts.length}` : "People"}</TabsTrigger>
           {gmail && (gmail.reading || gmail.emails.length > 0) && (
             <TabsTrigger value="conversation">
               {waiting > 0 ? `Conversation · ${waiting} new` : gmail.emails.length > 0 ? `Conversation · ${gmail.emails.length}` : "Conversation"}
@@ -830,6 +836,10 @@ export function ApplicationView({
             attachments={attachments}
             gmail={gmail && { sender: gmail.sender, sentBefore: gmail.sentBefore }}
           />
+        </TabsContent>
+
+        <TabsContent value="people" className="flex min-h-0 min-w-0 flex-[999_1_480px]">
+          <PeopleTab applicationId={application.id} company={application.company} contacts={contacts} aiReady={aiReady} />
         </TabsContent>
 
         <TabsContent value="conversation" className="flex min-h-0 min-w-0 flex-[999_1_480px]">
