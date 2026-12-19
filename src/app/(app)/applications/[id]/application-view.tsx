@@ -26,6 +26,7 @@ import { documentLabels } from "@/lib/document-labels";
 import { copyText } from "@/lib/copy-text";
 import { defaultFrame, isFrameUnit, isParagraph, letterText, withFrame, WRITTEN_FRAME_UNITS } from "@/lib/letter-frame";
 import type { ActivityEntry } from "@/lib/activity";
+import type { ConnectionView } from "@/lib/connections/store";
 import type { ContactView } from "@/lib/outreach/types";
 import type { DocumentData } from "@/lib/application-documents";
 import { retry } from "@/lib/jobs/actions";
@@ -143,6 +144,8 @@ export type ApplicationViewProps = {
   activity: ActivityEntry[];
   /** People the user is reaching out to about it (outreach). */
   contacts: ContactView[];
+  /** Imported LinkedIn connections at the company. */
+  connections: { atCompany: ConnectionView[]; imported: boolean };
   meta: string[];
   resume: DocumentData | null;
   letter: DocumentData | null;
@@ -208,6 +211,7 @@ export function ApplicationView({
   facts: factsAtLoad,
   activity,
   contacts,
+  connections,
   resume,
   letter,
   themes,
@@ -839,7 +843,7 @@ export function ApplicationView({
         </TabsContent>
 
         <TabsContent value="people" className="flex min-h-0 min-w-0 flex-[999_1_480px]">
-          <PeopleTab applicationId={application.id} company={application.company} contacts={contacts} aiReady={aiReady} />
+          <PeopleTab applicationId={application.id} company={application.company} contacts={contacts} aiReady={aiReady} connections={connections} />
         </TabsContent>
 
         <TabsContent value="conversation" className="flex min-h-0 min-w-0 flex-[999_1_480px]">

@@ -8,7 +8,7 @@ import type { ContactView } from "@/lib/outreach/types";
 
 import { addPerson, updatePerson } from "@/app/(app)/people/actions";
 
-const EMPTY = { name: "", title: "", company: "", linkedinUrl: "", email: "", relation: "" };
+const EMPTY = { name: "", title: "", company: "", linkedinUrl: "", email: "", relation: "", via: "" };
 
 /** Adds a person (to an application, or on their own), or edits one when `personId` is given. */
 export function PersonForm({
@@ -53,6 +53,14 @@ export function PersonForm({
         <Input label="Email (optional)" type="email" spellCheck={false} value={fields.email} maxLength={320} onChange={set("email")} />
         <Input label="Company" hint={applicationId ? "The application's, unless you change it" : undefined} value={fields.company} maxLength={200} onChange={set("company")} />
         <Input label="How you know them (optional)" placeholder="e.g. former colleague at Factory" value={fields.relation} maxLength={500} onChange={set("relation")} />
+        <Input
+          label="Mutual connection (optional)"
+          hint="Someone you know who knows them, for an intro"
+          placeholder="e.g. Sebastian Brehm"
+          value={fields.via}
+          maxLength={200}
+          onChange={set("via")}
+        />
       </fieldset>
       {error && (
         <p role="alert" className="text-meta text-error">
@@ -75,6 +83,6 @@ export function PersonForm({
 
 function pick(contact?: Partial<ContactView>) {
   if (!contact) return {};
-  const { name = "", title = "", company = "", linkedinUrl = "", email = "", relation = "" } = contact;
-  return { name, title, company, linkedinUrl, email, relation };
+  const { name = "", title = "", company = "", linkedinUrl = "", email = "", relation = "", via = "" } = contact;
+  return { name, title, company, linkedinUrl, email, relation, via };
 }

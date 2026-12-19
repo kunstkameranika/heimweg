@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
 import { BOARD_NAMES, boardPageUrl } from "@/lib/brands/boards";
+import { secondDegreeSearchUrl } from "@/lib/connections/match";
 import type { WatchedCompanyView } from "@/lib/brands/companies";
 
 import { addBrand, removeBrand, setBrandEnabled } from "./brand-actions";
@@ -19,7 +20,7 @@ import { SettingsSectionIntro } from "./settings-screen";
  * straight from their careers pages. A recurring search with Brand watch as
  * its source looks through all of them.
  */
-export function BrandWatchSection({ initial }: { initial: WatchedCompanyView[] }) {
+export function BrandWatchSection({ initial, known = {} }: { initial: WatchedCompanyView[]; /** Imported LinkedIn connections at each company, by name. */ known?: Record<string, number> }) {
   const track = useTrackSave();
   const [companies, setCompanies] = useState(initial);
   const [link, setLink] = useState("");
@@ -100,9 +101,15 @@ export function BrandWatchSection({ initial }: { initial: WatchedCompanyView[] }
                 <Toggle
                   label={company.name}
                   description={
-                    <a href={boardPageUrl(company.board, company.slug)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                      {BOARD_NAMES[company.board]}
-                    </a>
+                    <span className="flex flex-wrap gap-x-3">
+                      <a href={boardPageUrl(company.board, company.slug)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                        {BOARD_NAMES[company.board]}
+                      </a>
+                      {(known[company.name] ?? 0) > 0 && <span>You know {known[company.name]} {known[company.name] === 1 ? "person" : "people"} there</span>}
+                      <a href={secondDegreeSearchUrl(company.name)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                        2nd-degree on LinkedIn
+                      </a>
+                    </span>
                   }
                   checked={company.enabled}
                   disabled={pending}

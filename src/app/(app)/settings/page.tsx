@@ -38,6 +38,7 @@ import { ScoringSection } from "./scoring-section";
 import { AboutSection, type AboutFacts, type UsagePingView } from "./about-section";
 import { ConnectorSection } from "./connector-section";
 import { listWatchedCompanies } from "@/lib/brands/companies";
+import { connectionCounts } from "@/lib/connections/store";
 
 import { BrandWatchSection } from "./brand-watch-section";
 import { settingsSectionFromParam } from "./sections";
@@ -50,6 +51,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const params = await searchParams;
   const section = settingsSectionFromParam(params.section);
   const settings = await loadSettings();
+  const brands = section === "brands" ? await listWatchedCompanies() : [];
 
   return (
     <SettingsScreen section={section}>
@@ -81,7 +83,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           onlyWhileOpen={isDesktopApp()}
         />
       ) : section === "brands" ? (
-        <BrandWatchSection initial={await listWatchedCompanies()} />
+        <BrandWatchSection initial={brands} known={await connectionCounts(brands.map((brand) => brand.name))} />
       ) : section === "google" ? (
         <>
           <GoogleNotice outcome={typeof params.google === "string" ? params.google : null} />

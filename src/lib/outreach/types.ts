@@ -13,6 +13,7 @@ export const CHANNELS: { value: OutreachChannel; label: string; hint: string }[]
   { value: "LINKEDIN_NOTE", label: "LinkedIn connection note", hint: `Up to ${LINKEDIN_NOTE_LIMIT} characters, with the connection request` },
   { value: "LINKEDIN_MESSAGE", label: "LinkedIn message", hint: "For someone you're already connected with" },
   { value: "EMAIL", label: "Email", hint: "With a subject line" },
+  { value: "INTRO_REQUEST", label: "Ask for an intro", hint: "To your mutual connection, asking them to introduce you" },
 ];
 
 export const channelLabel = (channel: OutreachChannel) => CHANNELS.find((entry) => entry.value === channel)?.label ?? channel;
@@ -38,6 +39,8 @@ export type ContactView = {
   linkedinUrl: string;
   email: string;
   relation: string;
+  /** A mutual connection who could introduce the user. */
+  via: string;
   applicationId: string | null;
   /** Newest first. */
   messages: OutreachMessageView[];

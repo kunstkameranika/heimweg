@@ -73,6 +73,7 @@ describe("deleteEverything (E10-8)", () => {
     // And the companies Brand watch follows.
     await prisma().watchedCompany.create({ data: { name: "Acme", board: "ASHBY", slug: "acme" } });
     await prisma().contact.create({ data: { name: "Sarah", messages: { create: { channel: "LINKEDIN_NOTE", body: "Hi" } } } });
+    await prisma().connection.create({ data: { firstName: "Rami", company: "One Hundred Berlin" } });
     // A posting pasted for Claude chat, and the connector, which goes off (#221).
     await prisma().claudePaste.create({ data: { text: "A posting", expiresAt: new Date(Date.now() + 60_000) } });
     await prisma().setting.create({ data: { key: "connectorEnabledAt", value: "2026-10-23T09:00:00.000Z" } });
@@ -92,6 +93,7 @@ describe("deleteEverything (E10-8)", () => {
       prisma().watchedCompany.count(),
       prisma().contact.count(),
       prisma().outreachMessage.count(),
+      prisma().connection.count(),
       prisma().claudePaste.count(),
       prisma().application.count(),
       prisma().document.count(),

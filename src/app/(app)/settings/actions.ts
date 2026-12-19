@@ -322,6 +322,7 @@ export const deleteEverything = action(z.object({ confirm: z.literal("DELETE") }
     // The companies Brand watch follows, and the people written to (outreach).
     await tx.watchedCompany.deleteMany();
     await tx.contact.deleteMany();
+    await tx.connection.deleteMany();
     // Mail fetched from Gmail (E15-3).
     await tx.emailMessage.deleteMany();
     // Applications take their history, documents, chat and notes along.

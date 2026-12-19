@@ -93,6 +93,7 @@ const theme = (id: string) => BUILT_IN_THEMES.find((entry) => entry.id === id)!;
 
 const props: ApplicationViewProps = {
   contacts: [],
+  connections: { atCompany: [], imported: false },
   application: {
     id: "app-1",
     title: "Senior Product Designer · Ledgerly",

@@ -39,7 +39,7 @@ export function PersonCard({ initial, aiReady, context, onRemoved }: { initial: 
   const [contact, setContact] = useState(initial);
   const [received, setReceived] = useState(initial);
   const [editing, setEditing] = useState(false);
-  const [channel, setChannel] = useState<OutreachChannel>(initial.linkedinUrl || !initial.email ? "LINKEDIN_NOTE" : "EMAIL");
+  const [channel, setChannel] = useState<OutreachChannel>(initial.via ? "INTRO_REQUEST" : initial.linkedinUrl || !initial.email ? "LINKEDIN_NOTE" : "EMAIL");
   const [hint, setHint] = useState("");
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState({ subject: "", body: "" });
@@ -115,6 +115,7 @@ export function PersonCard({ initial, aiReady, context, onRemoved }: { initial: 
             <h3 className="text-field font-medium [overflow-wrap:anywhere]">{contact.name}</h3>
             {(contact.title || contact.company) && <p className="text-meta text-muted">{[contact.title, contact.company].filter(Boolean).join(" · ")}</p>}
             {contact.relation && <p className="text-meta text-muted">How you know them: {contact.relation}</p>}
+            {contact.via && <p className="text-meta text-muted">Mutual connection: {contact.via}</p>}
             {context}
             <p className="flex flex-wrap gap-x-4 text-meta">
               {contact.linkedinUrl && (
@@ -143,7 +144,7 @@ export function PersonCard({ initial, aiReady, context, onRemoved }: { initial: 
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           <Select label="Note for" hint={CHANNELS.find((entry) => entry.value === channel)?.hint} value={channel} onChange={(event) => setChannel(event.target.value as OutreachChannel)}>
-            {CHANNELS.map((entry) => (
+            {CHANNELS.filter((entry) => entry.value !== "INTRO_REQUEST" || contact.via || channel === "INTRO_REQUEST").map((entry) => (
               <option key={entry.value} value={entry.value}>
                 {entry.label}
               </option>
@@ -217,7 +218,9 @@ function Note({
     toast((await copyText(text)) ? "Copied. Paste it into LinkedIn or your email." : "Couldn't copy. Select the text and copy it instead.");
   };
   const sendLink =
-    message.channel === "EMAIL"
+    message.channel === "INTRO_REQUEST"
+      ? ""
+      : message.channel === "EMAIL"
       ? contact.email && `mailto:${encodeURIComponent(contact.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
       : contact.linkedinUrl;
 

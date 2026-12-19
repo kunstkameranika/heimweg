@@ -65,6 +65,19 @@ describe("writeOutreach", () => {
   });
 });
 
+describe("writeOutreach intro requests", () => {
+  it("writes to the mutual connection about the person, with something to forward", async () => {
+    const provider = new MockProvider({ reply: () => ({ subject: null, body: "Hi Sebastian, could you introduce me to Patrick?\n\nSomething you could forward: ...\n\nNika" }) });
+    const { data } = await writeOutreach(provider, input({ channel: "INTRO_REQUEST", contact: { name: "Patrick Brown", title: "Chief of Staff", company: "Industrious", relation: "", via: "Sebastian Brehm" } }), options);
+    expect(data.subject).toBe("");
+    expect(data.body).toContain("introduce me to Patrick");
+    const text = prompt(provider);
+    expect(text).toContain("Who could introduce them: Sebastian Brehm");
+    expect(text).toContain("Something you could forward:");
+    expect(text).toContain("not to the person themselves");
+  });
+});
+
 describe("withinLimit", () => {
   it("keeps short text, and cuts long text at a sentence or else a word", () => {
     expect(withinLimit("Short.", 10)).toBe("Short.");

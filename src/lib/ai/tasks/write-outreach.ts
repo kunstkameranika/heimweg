@@ -34,6 +34,8 @@ const VOICE = `How it should sound: one person writing to another, plainly and w
 const CHANNEL_RULES: Record<OutreachChannel, string> = {
   LINKEDIN_NOTE: `It's the note on a LinkedIn connection request: at most ${LINKEDIN_NOTE_LIMIT - 30} characters in all, greeting and name included. Start with "Hi" and their first name, end with the candidate's first name. subject: null.`,
   LINKEDIN_MESSAGE: "It's a LinkedIn message to someone the candidate can message: two or three short paragraphs, about 60–120 words. Start with \"Hi\" and their first name, end with the candidate's first name. subject: null.",
+  INTRO_REQUEST:
+    "It's a LinkedIn message to the mutual connection named under \"Who could introduce them\", not to the person themselves: it asks the mutual connection to introduce the candidate to the person. About 50–100 words. Start with \"Hi\" and the mutual connection's first name. Say who the candidate would like to meet and the one reason why, make it easy to say no, and end with two or three sentences about the candidate, set off after a blank line and introduced with \"Something you could forward:\", that the mutual connection can pass on as they are. End with the candidate's first name. subject: null.",
   EMAIL: "It's an email: a short, specific subject line (no \"Application for\" boilerplate unless that's the point), and a body of two or three short paragraphs, about 80–150 words, starting with a greeting by their first name and ending with a sign-off and the candidate's full name.",
 };
 
@@ -41,7 +43,7 @@ export type OutreachInput = {
   profile: ProfileData;
   /** The job it's about; null for a note that isn't about an application. */
   job: { extracted: Extracted; match: Match | null; applied: boolean } | null;
-  contact: { name: string; title: string; company: string; relation: string };
+  contact: { name: string; title: string; company: string; relation: string; via?: string };
   channel: OutreachChannel;
   /** What the candidate tells the AI for this application, and for this note. */
   facts: string[];
@@ -75,6 +77,7 @@ export const writeOutreach: Task<OutreachInput, { subject: string; body: string 
           content: [
             `The candidate's profile:\n${profileForPrompt(profile)}`,
             `Who it's to:\n${JSON.stringify({ name: contact.name, role: contact.title, company: contact.company }, null, 2)}`,
+            contact.via?.trim() && `Who could introduce them: ${contact.via.trim()}, a connection of the candidate who knows them.`,
             contact.relation.trim()
               ? `How the candidate knows them, in the candidate's words: ${contact.relation.trim()}`
               : "The candidate doesn't know them yet: it's a first contact.",

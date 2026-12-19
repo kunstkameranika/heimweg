@@ -1102,6 +1102,8 @@ enum OutreachChannel {
   /// A LinkedIn message to someone the user is connected with.
   LINKEDIN_MESSAGE
   EMAIL
+  /// A message to a mutual connection, asking them to introduce the user.
+  INTRO_REQUEST
 }
 
 enum OutreachStatus {
@@ -1121,6 +1123,8 @@ model Contact {
   email         String            @default("")
   /** How the user knows them, in the user's words; empty for a cold contact. */
   relation      String            @default("")
+  /** A mutual connection who could introduce the user, by name; empty when none. */
+  via           String            @default("")
   applicationId String?
   application   Application?      @relation(fields: [applicationId], references: [id], onDelete: SetNull)
   messages      OutreachMessage[]
@@ -1151,4 +1155,22 @@ model OutreachMessage {
 
   @@index([contactId])
   @@index([followUpAt])
+}
+
+/** One of the user's LinkedIn connections, from LinkedIn's data export (Connections.csv). Re-importing updates them. */
+model Connection {
+  id          String    @id @default(cuid())
+  /** Their profile link, which identifies them across imports; "" when the export left it out. */
+  profileUrl  String    @default("")
+  firstName   String    @default("")
+  lastName    String    @default("")
+  email       String    @default("")
+  company     String    @default("")
+  position    String    @default("")
+  connectedOn DateTime? @db.Date
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([profileUrl])
+  @@index([company])
 }

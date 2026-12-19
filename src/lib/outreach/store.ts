@@ -24,6 +24,7 @@ export const contactInputSchema = z.object({
   linkedinUrl: z.string().trim().max(500).default(""),
   email: z.string().trim().max(320).default(""),
   relation: z.string().trim().max(500).default(""),
+  via: z.string().trim().max(200).default(""),
 });
 export type ContactInput = z.input<typeof contactInputSchema>;
 
@@ -55,6 +56,7 @@ const contactView = (row: ContactRow): ContactView => ({
   linkedinUrl: row.linkedinUrl,
   email: row.email,
   relation: row.relation,
+  via: row.via,
   applicationId: row.applicationId,
   messages: row.messages.map(messageView),
 });

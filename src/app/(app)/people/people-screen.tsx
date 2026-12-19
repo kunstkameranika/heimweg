@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { ConnectionsImport } from "@/components/outreach/connections-import";
 import { PersonCard } from "@/components/outreach/person-card";
 import { PersonForm } from "@/components/outreach/person-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { ConnectionStats } from "@/lib/connections/store";
 import type { ContactView } from "@/lib/outreach/types";
 
 /**
@@ -19,11 +21,13 @@ export function PeopleScreen({
   followUps,
   applications,
   aiReady,
+  connections,
 }: {
   contacts: ContactView[];
   followUps: { contactId: string; name: string; messageId: string }[];
   applications: Record<string, string>;
   aiReady: boolean;
+  connections: ConnectionStats;
 }) {
   const [people, setPeople] = useState(contacts);
   const [received, setReceived] = useState(contacts);
@@ -51,6 +55,7 @@ export function PeopleScreen({
       )}
 
       <div className="flex w-full max-w-[720px] flex-col gap-4">
+        <ConnectionsImport stats={connections} />
         {adding ? (
           <Card padding="none" className="px-6 py-5">
             <PersonForm

@@ -46,7 +46,7 @@ export const writeOutreachJob = defineJob({
       {
         profile,
         job: application ? { extracted: extractedOf(application), match: match?.success ? match.data : null, applied: application.status !== "DRAFT" } : null,
-        contact: { name: contact.name, title: contact.title, company: contact.company, relation: contact.relation },
+        contact: { name: contact.name, title: contact.title, company: contact.company, relation: contact.relation, via: contact.via },
         channel,
         facts: hint.trim() ? [...applicationFacts, hint.trim()] : applicationFacts,
       },

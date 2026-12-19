@@ -6,6 +6,7 @@ import { z } from "zod";
 import { OutreachChannel } from "@/generated/prisma/enums";
 import { action, ActionError } from "@/lib/action";
 import { isAiConfigured } from "@/lib/ai/config";
+import { clearConnections, connectionRowSchema, connectionStats, getConnection, IMPORT_BATCH, importConnections } from "@/lib/connections/store";
 import { findUnfinishedJobs, startJob } from "@/lib/jobs/runner";
 import { outreachJobKey, writeOutreachJob } from "@/lib/jobs/write-outreach";
 import {
@@ -108,3 +109,30 @@ export const removeNote = action(z.object({ id }), async ({ id }) => {
 
 /** The contact as it is now, e.g. once a drafted note is saved. */
 export const loadPerson = action(z.object({ id }), async ({ id }) => getContact(id));
+
+// ─── LinkedIn connections ────────────────────────────────────────────────────
+
+/** One batch of rows read from Connections.csv in the browser. */
+export const importConnectionBatch = action(z.object({ rows: z.array(connectionRowSchema).max(IMPORT_BATCH) }), async ({ rows }) => {
+  const result = await importConnections(rows);
+  refresh();
+  return { ...result, stats: await connectionStats() };
+});
+
+export const deleteImportedConnections = action(z.object({}), async () => {
+  const count = await clearConnections();
+  refresh();
+  return count;
+});
+
+/** "Add to People" on a connection who works at the application's company. */
+export const addConnectionAsPerson = action(z.object({ applicationId: id, connectionId: id }), async ({ applicationId, connectionId }) => {
+  const connection = await getConnection(connectionId);
+  if (!connection) throw new ActionError("That connection is no longer imported.");
+  const added = await addContact(
+    { name: connection.name, title: connection.position, company: connection.company, linkedinUrl: connection.profileUrl, relation: "LinkedIn connection" },
+    applicationId,
+  );
+  refresh();
+  return added;
+});

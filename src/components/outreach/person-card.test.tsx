@@ -30,7 +30,7 @@ const message = (change: Partial<OutreachMessageView> = {}): OutreachMessageView
 });
 const sarah = (messages: OutreachMessageView[] = []): ContactView => ({
   id: "c1", name: "Sarah Senobari", title: "Chief of Staff", company: "Black Forest Labs", linkedinUrl: "https://www.linkedin.com/in/sarah",
-  email: "", relation: "", applicationId: "app-1", messages,
+  email: "", relation: "", via: "", applicationId: "app-1", messages,
 });
 
 beforeEach(() => vi.clearAllMocks());
