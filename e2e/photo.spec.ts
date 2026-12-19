@@ -1,24 +1,37 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-import { portraitPng, resetData, sql } from "./support";
+import { hydrated, portraitPng, resetData, sql } from "./support";
 
 // The profile photo (#224): added and cropped in Basics, drawn on the base
 // resume and its PDF in the theme's shape and place, kept off resumes or put
 // on one application's, and removed with Undo.
-let url = "";
-test.beforeAll(async () => {
-  await resetData();
-  const [ledgerly] = await sql<{ id: string }>(`SELECT id FROM "Application" WHERE company = 'Ledgerly' LIMIT 1`);
-  url = `/applications/${ledgerly.id}`;
-});
+//
+// Each test starts from the demo data and adds the photo it needs itself, so
+// a failed test, or its retry (which runs on a new worker), can't take the
+// photo away from the ones after it.
+test.beforeEach(resetData);
 
-const pdfHasImage = async (page: import("@playwright/test").Page, path: string) =>
+/** A photo in the profile, as "Use photo" saves it, shown on resumes or not. */
+async function storePhoto(onResumes = true) {
+  const src = `data:image/png;base64,${portraitPng(480, 640).toString("base64")}`;
+  await sql(`INSERT INTO "ProfileField" (key, value, "updatedAt") VALUES ('photo', $1, now())`, [src]);
+  if (!onResumes) await sql(`INSERT INTO "ProfileField" (key, value, "updatedAt") VALUES ('photoOnResumes', 'false', now())`);
+}
+
+/** Opens Basics and picks the portrait, once the file input can take it. */
+async function pickPhoto(page: Page) {
+  await page.goto("/profile");
+  await (await hydrated(page.getByLabel("Photo file"))).setInputFiles({ name: "me.png", mimeType: "image/png", buffer: portraitPng() });
+  const dialog = page.getByRole("dialog", { name: "Crop your photo" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+const pdfHasImage = async (page: Page, path: string) =>
   (await (await page.request.get(path)).body()).toString("latin1").includes("/Subtype /Image");
 
 test("adds a photo, cropped from the keyboard, and shows it on the base resume and its PDF", async ({ page }) => {
-  await page.goto("/profile");
-  await page.getByLabel("Photo file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: portraitPng() });
-  const dialog = page.getByRole("dialog", { name: "Crop your photo" });
+  const dialog = await pickPhoto(page);
   const crop = dialog.getByRole("group", { name: /Photo crop/ });
   await crop.focus();
   await page.keyboard.press("+");
@@ -47,9 +60,7 @@ test("adds a photo, cropped from the keyboard, and shows it on the base resume a
 });
 
 test("moves the photo with a click, without dragging (WCAG 2.5.7)", async ({ page }) => {
-  await page.goto("/profile");
-  await page.getByLabel("Photo file").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: portraitPng() });
-  const crop = page.getByRole("dialog", { name: "Crop your photo" }).getByRole("group", { name: /Photo crop/ });
+  const crop = (await pickPhoto(page)).getByRole("group", { name: /Photo crop/ });
   const left = () => crop.locator("img").evaluate((image) => Number(/translate\((-?[\d.]+)px/.exec(image.style.transform)![1]));
   const before = await left();
   // Wider than the frame, so there's room to bring its left side in.
@@ -59,8 +70,9 @@ test("moves the photo with a click, without dragging (WCAG 2.5.7)", async ({ pag
 });
 
 test("takes the theme builder's shape and position", async ({ page }) => {
+  await storePhoto();
   await page.goto("/resume");
-  await page.getByRole("tab", { name: "Customize" }).click();
+  await (await hydrated(page.getByRole("tab", { name: "Customize" }))).click();
   await page.getByRole("radiogroup", { name: "Photo", exact: true }).getByRole("radio", { name: "Portrait" }).click();
   const positions = page.getByRole("radiogroup", { name: "Photo position" });
   // Editorial has no sidebar to put it in.
@@ -88,28 +100,30 @@ test("takes the theme builder's shape and position", async ({ page }) => {
 });
 
 test("keeps the photo off resumes, and puts it on one application's", async ({ page }) => {
+  await storePhoto();
   await page.goto("/profile");
-  await page.getByLabel("Show on resumes").uncheck();
+  await (await hydrated(page.getByLabel("Show on resumes"))).uncheck();
   await expect(page.getByText("Saved just now")).toBeVisible();
   await page.goto("/resume");
   await expect(page.getByRole("article", { name: "Resume" }).getByRole("img")).toHaveCount(0);
 
-  await page.goto(url);
+  const [ledgerly] = await sql<{ id: string }>(`SELECT id FROM "Application" WHERE company = 'Ledgerly' LIMIT 1`);
+  await page.goto(`/applications/${ledgerly.id}`);
   const resume = page.getByRole("article", { name: "Resume" });
   const toggle = page.getByRole("switch", { name: "Photo" });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(resume.getByRole("img")).toHaveCount(0);
-  await toggle.click();
+  await (await hydrated(toggle)).click();
   await expect(resume.getByRole("img", { name: "Jane Doe" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("switch", { name: "Photo" })).toHaveAttribute("aria-checked", "true");
-  const [ledgerly] = await sql<{ id: string }>(`SELECT id FROM "Application" WHERE company = 'Ledgerly' LIMIT 1`);
   expect(await pdfHasImage(page, `/api/pdf?doc=resume&application=${ledgerly.id}`)).toBe(true);
 });
 
 test("removes the photo, and Undo puts it back", async ({ page }) => {
+  await storePhoto(false);
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Remove" }).click();
+  await (await hydrated(page.getByRole("button", { name: "Remove" }))).click();
   await expect(page.getByRole("button", { name: "Add a photo" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("img", { name: "Your photo" })).toBeVisible();
@@ -118,7 +132,7 @@ test("removes the photo, and Undo puts it back", async ({ page }) => {
   // As it was: still off resumes.
   await expect(page.getByLabel("Show on resumes")).not.toBeChecked();
 
-  await page.getByRole("button", { name: "Remove" }).click();
+  await (await hydrated(page.getByRole("button", { name: "Remove" }))).click();
   await expect(page.getByRole("button", { name: "Add a photo" })).toBeVisible();
   await expect.poll(async () => (await sql(`SELECT key FROM "ProfileField" WHERE key LIKE 'photo%'`)).length).toBe(0);
 });

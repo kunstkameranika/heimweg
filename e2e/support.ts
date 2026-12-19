@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { crc32, deflateSync } from "node:zlib";
 
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
 // What the end-to-end tests (E11-2) run against: a production build on its
@@ -173,6 +173,19 @@ export async function forgetGoogle(): Promise<void> {
   await sql(`DELETE FROM "GoogleAccount"`);
   await sql(`DELETE FROM "Setting" WHERE key IN ('googleClientId', 'googleClientSecretEnc')`);
   await sql(`UPDATE "Application" SET "interviewEventId" = NULL, "interviewCalendarId" = NULL`);
+}
+
+/**
+ * Waits until React has hydrated the element, so its handlers are attached.
+ * The production server sends a page drawn in full before its scripts have
+ * run: a file set with setInputFiles, a click or a check before then reaches
+ * no handler and is lost, and the test waits for nothing until it times out.
+ */
+export async function hydrated(locator: Locator): Promise<Locator> {
+  await expect
+    .poll(() => locator.evaluate((element) => Object.keys(element).some((key) => key.startsWith("__reactProps$"))), { timeout: 30_000 })
+    .toBe(true);
+  return locator;
 }
 
 /**
